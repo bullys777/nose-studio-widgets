@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Widget — Wins</title>
+  <style>
+    :root {
+      --bg-rgba: rgba(12, 16, 22, 0.9);
+      --accent: #22c55e;
+      --text-color: #f8fafc;
+      --stroke-color: #000000;
+      --stroke-w: 0px;
+      --font-size: 26px;
+      --radius: 13px;
+      --border-w: 1.5px;
+      --blur: blur(10px);
+      --pad-y: 9px;
+      --pad-x: 15px;
+      --card-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      --font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    .stage {
+      display: inline-flex;
+      padding: 12px;
+    }
+
+    .card {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: var(--pad-y) var(--pad-x);
+      border-radius: var(--radius);
+      background: var(--bg-rgba);
+      border: var(--border-w) solid var(--accent);
+      box-shadow: var(--card-shadow);
+      backdrop-filter: var(--blur);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s, border-color 0.2s;
+    }
+    .card.style-clean {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      padding: 3px 6px !important;
+    }
+    .card.style-cute {
+      background: var(--bg-rgba, rgba(255, 247, 237, 0.95));
+      box-shadow: 0 6px 18px rgba(180, 83, 9, 0.22);
+    }
+    .card.style-cute .icon-box {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .card.style-cute .progress-wrap {
+      background: rgba(120, 53, 15, 0.14);
+    }
+    .card.style-glass {
+      border-width: 1px;
+      border-color: rgba(255, 255, 255, 0.18);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .icon-box {
+      width: calc(var(--font-size) * 1.28);
+      height: calc(var(--font-size) * 1.28);
+      min-width: 30px;
+      min-height: 30px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: calc(var(--font-size) * 0.56);
+    }
+    .icon-box img {
+      width: 72%;
+      height: 72%;
+      object-fit: contain;
+      display: block;
+    }
+    .icon-box svg {
+      width: 60%;
+      height: 60%;
+      display: block;
+    }
+    .animated .icon-box {
+      animation: floatIcon 3s ease-in-out infinite;
+    }
+    .hidden { display: none !important; }
+
+    .text-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .win-text {
+      font-family: var(--font-family);
+      font-size: var(--font-size);
+      font-weight: 900;
+      color: var(--text-color);
+      line-height: 1.06;
+      letter-spacing: 0.25px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      -webkit-text-stroke: var(--stroke-w) var(--stroke-color);
+      paint-order: stroke fill;
+      text-shadow: var(--text-shadow);
+    }
+
+    .progress-wrap {
+      width: 100%;
+      min-width: 122px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      margin-top: 5px;
+      overflow: hidden;
+      position: relative;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+    .animated .progress-bar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+      animation: shimmer 2.2s linear infinite;
+    }
+
+    .particles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: visible;
+    }
+    .particle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--p-color, #fbbf24);
+      animation: burst 0.85s ease-out forwards;
+    }
+    .particle svg { width: 100%; height: 100%; display: block; }
+
+    @keyframes floatIcon {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    @keyframes pop {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.08); }
+      70% { transform: scale(0.97); }
+      100% { transform: scale(1); }
+    }
+    @keyframes burst {
+      0% { opacity: 1; transform: translate(0, 0) scale(0.65); }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.15); }
+    }
+    .pop { animation: pop 0.48s cubic-bezier(0.22, 1, 0.36, 1); }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div id="card" class="card animated">
+      <div id="particles" class="particles"></div>
+      <div id="icon-box" class="icon-box"></div>
+      <div class="text-col">
+        <div id="win-text" class="win-text">0/10 WIN</div>
+        <div id="progress-wrap" class="progress-wrap">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const __NOSE_LOCAL = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') ? '' : 'http://127.0.0.1:21214';
+    window.__NOSE_LOCAL_BASE = __NOSE_LOCAL;
+    if (__NOSE_LOCAL) { document.querySelectorAll('img[src^="/gift-img"]').forEach((im) => { im.src = __NOSE_LOCAL + im.getAttribute('src'); }); }
+    const __noseUrl = (u) => { const s = String(u || '').trim(); if (!s) return ''; if (s.startsWith('/gift-img') || s.startsWith('/avatar/')) return __NOSE_LOCAL + s; return s; };
+    const SVG_PATHS = {
+      trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+      crown: '<path d="M2 18.5h20"/><path d="M3 15.5 2 6l5.5 4L12 4l4.5 6L22 6l-1 9.5Z"/>',
+      flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/>',
+      star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+      sparkles: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/>',
+      bolt: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/>',
+      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>',
+      rose: '<path d="M12 13v9"/><path d="M12 18c-2.4 0-4.4-1.4-4.9-3.8 2.4 0 4.3 1.2 4.9 3.3"/><path d="M12 19c2.4 0 4.4-1.4 4.9-3.8-2.4 0-4.3 1.2-4.9 3.3"/><path d="M12 13c3.2 0 5.5-2.3 5.5-5.5 0-2-.9-3.6-2.5-4.5-.8 1-1.9 1.5-3 1.5s-2.2-.5-3-1.5C7.4 3.9 6.5 5.5 6.5 7.5 6.5 10.7 8.8 13 12 13Z"/>',
+      heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+      gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+      target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+      sword: '<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/>',
+      diamond: '<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M2 9h20"/>',
+      medal: '<circle cx="12" cy="14" r="6"/><path d="M8.5 8.5 6 2h4l2 5"/><path d="M15.5 8.5 18 2h-4l-2 5"/>'
+    };
+    const LEGACY_CP = {
+      0x1F3C6: 'trophy', 0x1F451: 'crown', 0x1F525: 'flame', 0x2B50: 'star',
+      0x2728: 'sparkles', 0x26A1: 'bolt', 0x1F6E1: 'shield', 0x1F339: 'rose',
+      0x2764: 'heart', 0x1F381: 'gift', 0x1F3AF: 'target', 0x2694: 'sword',
+      0x1F48E: 'diamond', 0x1F3C5: 'medal', 0x1F947: 'medal'
+    };
+
+    function makeSvg(key) {
+      const inner = SVG_PATHS[key] || SVG_PATHS.trophy;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+    }
+
+    function renderIconBox(raw) {
+      const s = String(raw || '').trim();
+      if (!s) { iconBox.innerHTML = makeSvg('trophy'); return; }
+      const low = s.toLowerCase();
+      if (low === 'rose' || low === 'rosa') {
+        iconBox.innerHTML = `<img src="${__noseUrl('/gift-img?q=Rose')}" alt="Rose" referrerpolicy="no-referrer" />`;
+        const im = iconBox.querySelector('img');
+        if (im) im.onerror = () => { iconBox.innerHTML = makeSvg('rose'); };
+        return;
+      }
+      if (SVG_PATHS[low]) { iconBox.innerHTML = makeSvg(low); return; }
+      const cp = s.codePointAt(0);
+      if (cp && LEGACY_CP[cp]) { iconBox.innerHTML = makeSvg(LEGACY_CP[cp]); return; }
+      if (/^[\x21-\x7E]{1,4}$/.test(s)) {
+        iconBox.textContent = s;
+        return;
+      }
+      iconBox.innerHTML = makeSvg('trophy');
+    }
+
+    const card = document.getElementById('card');
+    const iconBox = document.getElementById('icon-box');
+    const winText = document.getElementById('win-text');
+    const progressWrap = document.getElementById('progress-wrap');
+    const progressBar = document.getElementById('progress-bar');
+    const particles = document.getElementById('particles');
+
+    let lastWins = -1;
+    let wsRetryMs = 1200;
+    renderIconBox('trophy');
+
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex || '#0c1016').replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+      const num = parseInt(full, 16);
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function spawnParticles(accent) {
+      const keys = ['trophy', 'sparkles', 'star', 'crown'];
+      const colors = [accent || '#22c55e', '#fbbf24', '#f8fafc', '#34d399'];
+      for (let i = 0; i < 8; i++) {
+        const el = document.createElement('span');
+        el.className = 'particle';
+        el.innerHTML = makeSvg(keys[i % keys.length]);
+        el.style.setProperty('--p-color', colors[i % colors.length]);
+        const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.4;
+        const dist = 34 + Math.random() * 34;
+        el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        el.style.setProperty('--ty', `${Math.sin(angle) * dist - 10}px`);
+        particles.appendChild(el);
+        setTimeout(() => el.remove(), 900);
+      }
+    }
+
+    function applyState(fullState) {
+      const cfg = fullState.winWidget || {};
+      const wins = Number(fullState.wins || 0);
+      const goal = Math.max(1, Number(fullState.winGoal || 10));
+      const style = cfg.style || 'neon';
+      const animate = cfg.animate !== false;
+
+      card.className = `card style-${style}${animate ? ' animated' : ''}`;
+
+      const bgAlpha = Math.max(0, Math.min(100, Number(cfg.bgOpacity ?? 90))) / 100;
+      const accent = cfg.accentColor || '#22c55e';
+      const rawFont = Number(cfg.fontSize ?? (style === 'clean' ? 38 : 26));
+      const fontSize = Math.max(14, Math.round(rawFont * (style === 'clean' ? 0.9 : 0.88)));
+      const radius = Math.max(4, Math.round(Number(cfg.radius ?? 16) * 0.8));
+
+      card.style.setProperty('--bg-rgba', hexToRgba(cfg.bgColor || '#0c1016', bgAlpha));
+      card.style.setProperty('--accent', accent);
+      card.style.setProperty('--text-color', cfg.textColor || '#f8fafc');
+      card.style.setProperty('--stroke-color', cfg.strokeColor || '#000000');
+      card.style.setProperty('--stroke-w', `${Number(cfg.strokeWidth ?? (style === 'clean' ? 2.2 : 0))}px`);
+      card.style.setProperty('--font-size', `${fontSize}px`);
+      card.style.setProperty('--radius', `${radius}px`);
+      card.style.setProperty('--border-w', `${bgAlpha === 0 && style !== 'clean' ? 0 : (style === 'cute' ? 2 : 1.5)}px`);
+      card.style.setProperty('--blur', bgAlpha > 0 ? 'blur(10px)' : 'none');
+      card.style.setProperty(
+        '--card-shadow',
+        style === 'neon'
+          ? `0 6px 20px rgba(0,0,0,0.46), 0 0 10px ${hexToRgba(accent, 0.22)}, inset 0 1px 0 rgba(255,255,255,0.07)`
+          : '0 6px 18px rgba(0,0,0,0.34)'
+      );
+      card.style.setProperty(
+        '--font-family',
+        style === 'clean' ? "'Arial Black', Impact, sans-serif" : "'Segoe UI', system-ui, sans-serif"
+      );
+
+      renderIconBox(cfg.icon || 'trophy');
+      iconBox.classList.toggle('hidden', style === 'clean' || cfg.showIcon === false);
+      progressWrap.classList.toggle('hidden', style === 'clean' || cfg.showProgress === false);
+
+      const label = (cfg.label || 'WIN').trim();
+      winText.textContent = `${wins}/${goal} ${label}`;
+      progressBar.style.width = `${Math.min(100, (wins / goal) * 100)}%`;
+
+      if (lastWins !== -1 && wins > lastWins && animate) {
+        card.classList.remove('pop');
+        void card.offsetWidth;
+        card.classList.add('pop');
+        if (style !== 'clean') spawnParticles(accent);
+      }
+      lastWins = wins;
+    }
+
+    function connect() {
+      const ws = (() => {
+      const isLocal = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+      const url = isLocal
+        ? `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`
+        : 'ws://127.0.0.1:21214/ws';
+      return new WebSocket(url);
+    })();
+      ws.onopen = () => { wsRetryMs = 1200; };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg && msg.type === 'alert') return;
+          applyState(msg);
+        } catch (_) {}
+      };
+      ws.onclose = () => {
+        setTimeout(connect, wsRetryMs);
+        wsRetryMs = Math.min(8000, Math.round(wsRetryMs * 1.4));
+      };
+    }
+    connect();
+  </script>
+</body>
+</html>

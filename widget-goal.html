@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Widget — Meta de Likes</title>
+  <style>
+    :root {
+      --bg: rgba(11, 14, 21, 0.92);
+      --border: rgba(56, 189, 248, 0.42);
+      --accent-start: #06b6d4;
+      --accent-end: #e11d48;
+      --label-color: #bae6fd;
+      --heart-color: #fb7185;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    .stage { display: inline-flex; padding: 10px; }
+    .card {
+      min-width: 254px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 13px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      transition: transform 0.24s ease;
+    }
+    .card.hidden { display: none; }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--label-color);
+      text-transform: uppercase;
+      letter-spacing: 0.55px;
+    }
+    .label svg { width: 13px; height: 13px; color: var(--heart-color); flex-shrink: 0; }
+
+    .nums {
+      font-size: 12.5px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .bar-bg {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.13);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-start), var(--accent-end));
+      transition: width 0.35s ease;
+    }
+    .reward {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 5px;
+      font-weight: 600;
+    }
+    .reward svg { width: 11px; height: 11px; color: var(--label-color); flex-shrink: 0; }
+
+    .pop { animation: pop 0.45s ease; }
+    @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div id="card" class="card">
+      <div class="top">
+        <span id="label" class="label">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+          <span>META DE LIKES</span>
+        </span>
+        <span id="nums" class="nums">0 / 5.000</span>
+      </div>
+      <div class="bar-bg"><div id="fill" class="bar-fill"></div></div>
+      <div id="reward" class="reward">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
+        <span id="reward-text">Recompensa: Cravo Gigante</span>
+      </div>
+    </div>
+  </div>
+  <script>
+    const __NOSE_LOCAL = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') ? '' : 'http://127.0.0.1:21214';
+    window.__NOSE_LOCAL_BASE = __NOSE_LOCAL;
+    const __noseUrl = (u) => { const s = String(u || '').trim(); if (!s) return ''; if (s.startsWith('/gift-img') || s.startsWith('/avatar/')) return __NOSE_LOCAL + s; return s; };
+    const card = document.getElementById('card');
+    const nums = document.getElementById('nums');
+    const fill = document.getElementById('fill');
+    const rewardText = document.getElementById('reward-text');
+    let lastTriggers = -1;
+    let wsRetryMs = 1200;
+
+    function render(state) {
+      const f = state.features || {};
+      const g = state.likeGoal || { current: 0, target: 5000, triggers: 0, actionLabel: 'Cravo Gigante' };
+      card.classList.toggle('hidden', !f.likeGoalEnabled);
+      const cur = Number(g.current || 0);
+      const target = Math.max(100, Number(g.target || 5000));
+      nums.textContent = `${cur.toLocaleString('pt-BR')} / ${target.toLocaleString('pt-BR')}`;
+      fill.style.width = `${Math.min(100, (cur / target) * 100)}%`;
+      rewardText.textContent = `Recompensa ao bater: ${g.actionLabel || 'Cravo Gigante'}${g.triggers > 0 ? ` • Batida ${g.triggers}x` : ''}`;
+      if (lastTriggers !== -1 && g.triggers > lastTriggers) {
+        card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+      }
+      lastTriggers = g.triggers || 0;
+    }
+
+    function connect() {
+      const ws = (() => {
+      const isLocal = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+      const url = isLocal
+        ? `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`
+        : 'ws://127.0.0.1:21214/ws';
+      return new WebSocket(url);
+    })();
+      ws.onopen = () => { wsRetryMs = 1200; };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'alert') return;
+          render(msg);
+        } catch (_) {}
+      };
+      ws.onclose = () => {
+        setTimeout(connect, wsRetryMs);
+        wsRetryMs = Math.min(8000, Math.round(wsRetryMs * 1.4));
+      };
+    }
+    connect();
+  </script>
+</body>
+</html>

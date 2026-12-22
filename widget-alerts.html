@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Widget — Alertas SFX &amp; TTS</title>
+  <style>
+    :root {
+      --bg: rgba(12, 15, 22, 0.94);
+      --accent: #e11d48;
+      --glow: rgba(225, 29, 72, 0.22);
+      --sub-color: #fda4af;
+      --text: #f8fafc;
+      --radius: 13px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .alert-box {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 16px;
+      border-radius: var(--radius);
+      background: var(--bg);
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.54), 0 0 12px var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(10px);
+      color: var(--text);
+      opacity: 0;
+      transform: scale(0.9) translateY(12px);
+      transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 92vw;
+    }
+    .alert-box.show { opacity: 1; transform: scale(1) translateY(0); }
+    .alert-box.win { --accent: #22c55e; --glow: rgba(34, 197, 94, 0.24); --sub-color: #86efac; }
+    .alert-box.chaos { --accent: #f59e0b; --glow: rgba(245, 158, 11, 0.26); --sub-color: #fde68a; }
+    .alert-box.shield { --accent: #38bdf8; --glow: rgba(56, 189, 248, 0.26); --sub-color: #bae6fd; }
+    .alert-box.whale { --accent: #fbbf24; --glow: rgba(251, 191, 36, 0.28); --sub-color: #fef08a; }
+    .alert-box.record { --accent: #f43f5e; --glow: rgba(244, 63, 94, 0.26); --sub-color: #fda4af; }
+
+    .media-wrap { position: relative; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .ava {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--accent);
+      flex-shrink: 0;
+    }
+    .gift-corner {
+      position: absolute;
+      right: -5px;
+      bottom: -4px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #101218;
+      border: 1.5px solid var(--accent);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+    }
+    .gift-corner img { width: 19px; height: 19px; object-fit: contain; display: block; }
+    .ico {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .ico img { width: 34px; height: 34px; object-fit: contain; display: block; }
+    .ico svg { width: 22px; height: 22px; display: block; }
+
+    .body-col { min-width: 0; }
+    .title {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: 0.1px;
+    }
+    .sub {
+      font-size: 11.5px;
+      color: var(--sub-color);
+      font-weight: 600;
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+  </style>
+</head>
+<body>
+  <div id="box" class="alert-box">
+    <div class="media-wrap">
+      <img id="ava" class="ava" src="" alt="" referrerpolicy="no-referrer" style="display:none;" />
+      <div id="ico" class="ico"></div>
+      <div id="gift-corner" class="gift-corner"><img id="gift-corner-img" src="" alt="" referrerpolicy="no-referrer" /></div>
+    </div>
+    <div class="body-col">
+      <div id="title" class="title"></div>
+      <div id="sub" class="sub"></div>
+    </div>
+  </div>
+  <script>
+    const __NOSE_LOCAL = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') ? '' : 'http://127.0.0.1:21214';
+    window.__NOSE_LOCAL_BASE = __NOSE_LOCAL;
+    const __noseUrl = (u) => { const s = String(u || '').trim(); if (!s) return ''; if (s.startsWith('/gift-img') || s.startsWith('/avatar/')) return __NOSE_LOCAL + s; return s; };
+    const SVG_PATHS = {
+      gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+      trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+      rose: '<path d="M12 13v9"/><path d="M12 18c-2.4 0-4.4-1.4-4.9-3.8 2.4 0 4.3 1.2 4.9 3.3"/><path d="M12 19c2.4 0 4.4-1.4 4.9-3.8-2.4 0-4.3 1.2-4.9 3.3"/><path d="M12 13c3.2 0 5.5-2.3 5.5-5.5 0-2-.9-3.6-2.5-4.5-.8 1-1.9 1.5-3 1.5s-2.2-.5-3-1.5C7.4 3.9 6.5 5.5 6.5 7.5 6.5 10.7 8.8 13 12 13Z"/>',
+      crown: '<path d="M2 18.5h20"/><path d="M3 15.5 2 6l5.5 4L12 4l4.5 6L22 6l-1 9.5Z"/>',
+      flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/>',
+      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>',
+      heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+      hero: '<path d="M12 2 4 5.5v6.2c0 5 3.4 8.6 8 10.3 4.6-1.7 8-5.3 8-10.3V5.5L12 2Z"/><path d="m12 7.5 1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4Z"/>',
+      villain: '<path d="M5 9.5 3 4l4.5 2.5A8 8 0 0 1 12 5.5c1.6 0 3.2.4 4.5 1L21 4l-2 5.5a7.2 7.2 0 0 1-14 0Z"/><path d="M6.2 12.2a6.4 6.4 0 0 0 11.6 0"/><path d="m8.5 11.5 2 1"/><path d="m15.5 11.5-2 1"/><path d="M9.5 16c1.5.9 3.5.9 5 0"/>',
+      alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+      boom: '<polygon points="12 2 14.6 7.8 21 6.5 16.8 11.4 21 16 14.8 15.2 13 21.5 9.8 16 3.5 17.5 7.2 12.3 3 7.5 9.2 8.2 12 2"/>',
+      star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+      bolt: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/>'
+    };
+    const LEGACY_CP = {
+      0x1F381: 'gift', 0x1F3C6: 'trophy', 0x1F339: 'rose', 0x1F451: 'crown',
+      0x1F525: 'flame', 0x1F6E1: 'shield', 0x2764: 'heart', 0x1F9B8: 'hero',
+      0x1F608: 'villain', 0x26A0: 'alert', 0x1F4A5: 'boom', 0x2B50: 'star',
+      0x26A1: 'bolt'
+    };
+    const KIND_FALLBACK = {
+      win: 'trophy', chaos: 'flame', shield: 'shield', whale: 'crown', record: 'rose', gift: 'gift'
+    };
+
+    function resolveAlertSvg(rawIcon, kind) {
+      const s = String(rawIcon || '').trim();
+      let key = '';
+      if (s) {
+        const low = s.toLowerCase();
+        if (SVG_PATHS[low]) key = low;
+        else {
+          const cp = s.codePointAt(0);
+          if (cp && LEGACY_CP[cp]) key = LEGACY_CP[cp];
+        }
+      }
+      if (!key) key = KIND_FALLBACK[kind] || 'gift';
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG_PATHS[key] || SVG_PATHS.gift}</svg>`;
+    }
+
+    const box = document.getElementById('box');
+    const ava = document.getElementById('ava');
+    const ico = document.getElementById('ico');
+    const giftCorner = document.getElementById('gift-corner');
+    const giftCornerImg = document.getElementById('gift-corner-img');
+    const titleEl = document.getElementById('title');
+    const subEl = document.getElementById('sub');
+    ico.innerHTML = resolveAlertSvg('gift', 'gift');
+    giftCornerImg.addEventListener('error', () => { giftCorner.style.display = 'none'; });
+
+    let audioCtx = null;
+    let queue = [];
+    let busy = false;
+    let features = { sfxEnabled: false, ttsEnabled: false, alertVisualEnabled: true, alertVolume: 75 };
+    let ptBrVoice = null;
+    let alertAvatarUrls = [];
+    let alertAvatarIdx = 0;
+    let wsRetryMs = 1200;
+
+    function pickPtBrVoice() {
+      if (!window.speechSynthesis) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      ptBrVoice =
+        voices.find((v) => /pt[-_]BR/i.test(v.lang) && /natural|online|google|francisca|thalita|antonio/i.test(v.name)) ||
+        voices.find((v) => /pt[-_]BR/i.test(v.lang)) ||
+        voices.find((v) => /^pt/i.test(v.lang)) ||
+        null;
+      return ptBrVoice;
+    }
+    if (window.speechSynthesis) {
+      pickPtBrVoice();
+      window.speechSynthesis.onvoiceschanged = pickPtBrVoice;
+    }
+
+    function priorityOf(a) {
+      if (Number.isFinite(Number(a?.priority))) return Number(a.priority);
+      if (a?.kind === 'win') return 5;
+      if (a?.kind === 'chaos' || a?.kind === 'shield' || a?.kind === 'record') return 4;
+      if (a?.kind === 'whale') return 3;
+      return 1;
+    }
+
+    function enqueueAlert(payload) {
+      if (!payload) return;
+      const prio = priorityOf(payload);
+      const item = { ...payload, _prio: prio, _seq: Date.now() + Math.random() };
+      if (queue.length >= 12) {
+        let lowestIdx = -1;
+        let lowestPrio = prio;
+        for (let i = 0; i < queue.length; i++) {
+          if (queue[i]._prio < lowestPrio) {
+            lowestPrio = queue[i]._prio;
+            lowestIdx = i;
+          }
+        }
+        if (lowestIdx < 0) return;
+        queue.splice(lowestIdx, 1);
+      }
+      queue.push(item);
+      queue.sort((a, b) => (b._prio - a._prio) || (a._seq - b._seq));
+    }
+
+    function playSfx(kind) {
+      if (!features.sfxEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const vol = Math.max(0, Math.min(1, Number(features.alertVolume ?? 75) / 100)) * 0.22;
+        const notes = kind === 'win'
+          ? [[523, 0, 0.12], [659, 0.11, 0.12], [784, 0.22, 0.14], [1046, 0.35, 0.32]]
+          : kind === 'record'
+            ? [[587, 0, 0.1], [880, 0.1, 0.12], [1174, 0.21, 0.28]]
+            : kind === 'chaos'
+              ? [[440, 0, 0.12], [587, 0.12, 0.12], [440, 0.24, 0.12], [784, 0.36, 0.24]]
+              : kind === 'shield'
+                ? [[392, 0, 0.12], [523, 0.12, 0.16], [784, 0.26, 0.24]]
+                : [[660, 0, 0.09], [880, 0.09, 0.16]];
+
+        const now = audioCtx.currentTime;
+        for (const [freq, start, dur] of notes) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + start);
+          gain.gain.setValueAtTime(0.001, now + start);
+          gain.gain.linearRampToValueAtTime(vol, now + start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + start);
+          osc.stop(now + start + dur + 0.02);
+        }
+      } catch (_) {}
+    }
+
+    function speakPtBr(text) {
+      return new Promise((resolve) => {
+        if (!features.ttsEnabled || !text || !window.speechSynthesis) {
+          resolve();
+          return;
+        }
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(failsafe);
+          resolve();
+        };
+        const failsafe = setTimeout(finish, 6000);
+        try {
+          window.speechSynthesis.cancel();
+          // 50ms yield avoids Chromium speechSynthesis lockup after cancel()
+          setTimeout(() => {
+            if (done) return;
+            try {
+              const u = new SpeechSynthesisUtterance(text);
+              u.lang = 'pt-BR';
+              const v = ptBrVoice || pickPtBrVoice();
+              if (v) u.voice = v;
+              u.volume = Math.max(0, Math.min(1, Number(features.alertVolume ?? 75) / 100));
+              u.rate = 1.05;
+              u.onend = finish;
+              u.onerror = finish;
+              window.speechSynthesis.speak(u);
+            } catch (_) {
+              finish();
+            }
+          }, 50);
+        } catch (_) {
+          finish();
+        }
+      });
+    }
+
+    async function nextAlert() {
+      if (busy || queue.length === 0) return;
+      busy = true;
+      const a = queue.shift();
+      playSfx(a.kind);
+      const ttsPromise = a.tts ? speakPtBr(a.tts) : Promise.resolve();
+
+      if (features.alertVisualEnabled !== false) {
+        box.className = `alert-box ${a.kind || ''}`;
+        titleEl.textContent = a.title || '';
+        subEl.textContent = a.sub || '';
+        // Official 3D TikTok gift image when available, crisp SVG fallback otherwise
+        const giftImgUrl = String(a.giftImage || (a.icon === 'rose' || a.kind === 'record' ? __noseUrl('/gift-img?q=Rose') : '')).trim();
+        if (giftImgUrl) {
+          ico.innerHTML = '';
+          const gi = document.createElement('img');
+          gi.src = __noseUrl(giftImgUrl);
+          gi.alt = '';
+          gi.referrerPolicy = 'no-referrer';
+          gi.onerror = () => { ico.innerHTML = resolveAlertSvg(a.icon, a.kind); };
+          ico.appendChild(gi);
+        } else {
+          ico.innerHTML = resolveAlertSvg(a.icon, a.kind);
+        }
+        const urls = Array.isArray(a.avatarUrls) && a.avatarUrls.length
+          ? a.avatarUrls.filter(Boolean)
+          : (a.avatar ? [a.avatar] : []);
+        alertAvatarUrls = urls;
+        alertAvatarIdx = 0;
+        if (urls.length > 0) {
+          ava.src = __noseUrl(urls[0]);
+          ava.style.display = 'block';
+          ico.style.display = 'none';
+          if (giftImgUrl) {
+            giftCornerImg.src = __noseUrl(giftImgUrl);
+            giftCorner.style.display = 'flex';
+          } else {
+            giftCorner.style.display = 'none';
+          }
+        } else {
+          ava.style.display = 'none';
+          ico.style.display = 'flex';
+          giftCorner.style.display = 'none';
+        }
+        box.classList.add('show');
+      }
+
+      const minVis = new Promise((r) => setTimeout(r, Number(a.durationMs || 3200)));
+      await Promise.all([minVis, ttsPromise]);
+      box.classList.remove('show');
+      setTimeout(() => { busy = false; nextAlert(); }, 320);
+    }
+
+    ava.addEventListener('error', () => {
+      if (alertAvatarIdx + 1 < alertAvatarUrls.length) {
+        alertAvatarIdx++;
+        ava.src = __noseUrl(alertAvatarUrls[alertAvatarIdx]);
+        return;
+      }
+      ava.style.display = 'none';
+      ico.style.display = 'flex';
+    });
+
+    function connect() {
+      const ws = (() => {
+      const isLocal = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+      const url = isLocal
+        ? `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`
+        : 'ws://127.0.0.1:21214/ws';
+      return new WebSocket(url);
+    })();
+      ws.onopen = () => { wsRetryMs = 1200; };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'alert') {
+            enqueueAlert(msg.payload);
+            nextAlert();
+          } else if (msg.features) {
+            features = { ...features, ...msg.features };
+          }
+        } catch (_) {}
+      };
+      ws.onclose = () => {
+        setTimeout(connect, wsRetryMs);
+        wsRetryMs = Math.min(8000, Math.round(wsRetryMs * 1.4));
+      };
+    }
+    connect();
+  </script>
+</body>
+</html>

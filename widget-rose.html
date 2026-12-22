@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Widget — Maior Sequência Rosa</title>
+  <style>
+    :root {
+      --bg-rgba: rgba(17, 12, 18, 0.9);
+      --accent: #e11d48;
+      --text-color: #f8fafc;
+      --title-color: #fda4af;
+      --stroke-color: #000000;
+      --stroke-w: 0px;
+      --title-stroke-w: 0px;
+      --font-size: 21px;
+      --title-size: 11px;
+      --radius: 13px;
+      --border-w: 1.5px;
+      --blur: blur(10px);
+      --pad-y: 9px;
+      --pad-x: 15px;
+      --card-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      --font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --title-shadow: none;
+      --text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    .stage {
+      display: inline-flex;
+      padding: 12px;
+    }
+
+    .card {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: var(--pad-y) var(--pad-x);
+      border-radius: var(--radius);
+      background: var(--bg-rgba);
+      border: var(--border-w) solid var(--accent);
+      box-shadow: var(--card-shadow);
+      backdrop-filter: var(--blur);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s, border-color 0.2s;
+    }
+    .card.style-clean {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      padding: 3px 6px !important;
+    }
+    .card.style-cute {
+      box-shadow: 0 6px 18px rgba(225, 29, 72, 0.2);
+    }
+    .card.style-cute .avatar-fallback {
+      background: rgba(225, 29, 72, 0.12);
+    }
+    .card.style-cute .mini-badge {
+      border-color: #fff1f5;
+    }
+    .card.style-cute .challenger-text {
+      color: #b45309;
+    }
+    .card.style-cute .challenger-track {
+      background: rgba(76, 5, 25, 0.14);
+    }
+    .card.style-glass {
+      border-width: 1px;
+      border-color: rgba(255, 255, 255, 0.18);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: calc(var(--font-size) * 1.9);
+      height: calc(var(--font-size) * 1.9);
+      min-width: 38px;
+      min-height: 38px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .avatar-ring {
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      background: conic-gradient(var(--accent), rgba(255, 255, 255, 0.36), var(--accent));
+    }
+    .animated .avatar-ring {
+      animation: spinRing 4.2s linear infinite;
+    }
+    .avatar {
+      position: relative;
+      width: 92%;
+      height: 92%;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #171b26;
+      z-index: 1;
+    }
+    .avatar-fallback {
+      position: relative;
+      width: 92%;
+      height: 92%;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      background: rgba(255, 255, 255, 0.08);
+      z-index: 1;
+    }
+    .avatar-fallback img { width: 72%; height: 72%; object-fit: contain; display: block; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45)); }
+    .avatar-fallback svg { width: 54%; height: 54%; display: block; }
+
+    .mini-badge {
+      position: absolute;
+      right: -4px;
+      bottom: -3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      background: #141018;
+      border: 1.5px solid var(--accent);
+      z-index: 2;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+    }
+    .mini-badge img { width: 17px; height: 17px; object-fit: contain; display: block; }
+    .mini-badge svg { width: 11px; height: 11px; display: block; }
+    .animated .mini-badge {
+      animation: pulseBadge 2.1s ease-in-out infinite;
+    }
+    .hidden { display: none !important; }
+
+    .text-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .rose-title {
+      font-family: var(--font-family);
+      font-size: var(--title-size);
+      font-weight: 800;
+      color: var(--title-color);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      line-height: 1.15;
+      white-space: nowrap;
+      -webkit-text-stroke: var(--title-stroke-w) var(--stroke-color);
+      paint-order: stroke fill;
+      text-shadow: var(--title-shadow);
+    }
+    .rose-value {
+      font-family: var(--font-family);
+      font-size: var(--font-size);
+      font-weight: 900;
+      color: var(--text-color);
+      line-height: 1.1;
+      margin-top: 2px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      -webkit-text-stroke: var(--stroke-w) var(--stroke-color);
+      paint-order: stroke fill;
+      text-shadow: var(--text-shadow);
+    }
+
+    .challenger-wrap {
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .challenger-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #fcd34d;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .challenger-text svg { width: 11px; height: 11px; flex-shrink: 0; }
+    .challenger-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+    .challenger-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b, var(--accent));
+      transition: width 0.25s ease;
+    }
+
+    .particles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: visible;
+    }
+    .particle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--p-color, #fb7185);
+      animation: burst 0.85s ease-out forwards;
+    }
+    .particle img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4)); }
+    .particle svg { width: 100%; height: 100%; display: block; }
+
+    @keyframes spinRing {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes pulseBadge {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+    @keyframes pop {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.08); }
+      70% { transform: scale(0.97); }
+      100% { transform: scale(1); }
+    }
+    @keyframes burst {
+      0% { opacity: 1; transform: translate(0, 0) scale(0.65); }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.15); }
+    }
+    .pop { animation: pop 0.48s cubic-bezier(0.22, 1, 0.36, 1); }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div id="card" class="card animated">
+      <div id="particles" class="particles"></div>
+      <div id="avatar-wrap" class="avatar-wrap">
+        <div id="avatar-ring" class="avatar-ring"></div>
+        <img id="avatar" class="avatar" src="" alt="" referrerpolicy="no-referrer" style="display:none;" />
+        <div id="avatar-fallback" class="avatar-fallback">
+          <img class="rose-3d-img" src="/gift-img?q=Rose" alt="Rose" referrerpolicy="no-referrer" />
+        </div>
+        <div id="mini-badge" class="mini-badge">
+          <img class="rose-3d-img" src="/gift-img?q=Rose" alt="Rose" referrerpolicy="no-referrer" />
+        </div>
+      </div>
+      <div class="text-col">
+        <div id="rose-title" class="rose-title">MAIOR SEQUENCIA ROSA:</div>
+        <div id="rose-value" class="rose-value">0x Ninguém</div>
+        <div id="challenger-wrap" class="challenger-wrap hidden">
+          <div id="challenger-text" class="challenger-text">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/></svg>
+            <span id="challenger-label"></span>
+          </div>
+          <div class="challenger-track"><div id="challenger-fill" class="challenger-fill"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const __NOSE_LOCAL = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') ? '' : 'http://127.0.0.1:21214';
+    window.__NOSE_LOCAL_BASE = __NOSE_LOCAL;
+    const ROSE_CDN_FALLBACK = 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/eba3a9bb85c33e017f3648eaf88d7189~tplv-obj.webp';
+    const __noseUrl = (u) => { const s = String(u || '').trim(); if (!s) return ''; if (s.startsWith('/gift-img') || s.startsWith('/avatar/')) return __NOSE_LOCAL + s; return s; };
+    document.querySelectorAll('.rose-3d-img').forEach((im) => {
+      im.addEventListener('error', () => {
+        if (im.dataset.fbTried) return;
+        im.dataset.fbTried = '1';
+        im.src = ROSE_CDN_FALLBACK;
+      });
+      if (__NOSE_LOCAL) {
+        im.src = './rose.webp';
+      }
+    });
+    const PARTICLE_PATHS = [
+      '<path d="M12 13v9"/><path d="M12 13c3.2 0 5.5-2.3 5.5-5.5 0-2-.9-3.6-2.5-4.5-.8 1-1.9 1.5-3 1.5s-2.2-.5-3-1.5C7.4 3.9 6.5 5.5 6.5 7.5 6.5 10.7 8.8 13 12 13Z"/>',
+      '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+      '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
+      '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/>'
+    ];
+
+    const card = document.getElementById('card');
+    const avatarWrap = document.getElementById('avatar-wrap');
+    const avatarRing = document.getElementById('avatar-ring');
+    const avatar = document.getElementById('avatar');
+    const avatarFallback = document.getElementById('avatar-fallback');
+    const miniBadge = document.getElementById('mini-badge');
+    const roseTitle = document.getElementById('rose-title');
+    const roseValue = document.getElementById('rose-value');
+    const challengerWrap = document.getElementById('challenger-wrap');
+    const challengerLabel = document.getElementById('challenger-label');
+    const challengerFill = document.getElementById('challenger-fill');
+    const particles = document.getElementById('particles');
+
+    let lastCount = -1;
+    let currentAvatarList = [];
+    let currentAvatarIdx = 0;
+    let currentAvatarKey = '';
+    let avatarFailed = false;
+    let challengerHideTimer = null;
+    let wsRetryMs = 1200;
+
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex || '#110c12').replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+      const num = parseInt(full, 16);
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    const ROSE_IMG_URL = __NOSE_LOCAL ? './rose.webp' : '/gift-img?q=Rose';
+
+    function spawnParticles(accent) {
+      for (let i = 0; i < 8; i++) {
+        const el = document.createElement('span');
+        el.className = 'particle';
+        const im = document.createElement('img');
+        im.src = ROSE_IMG_URL;
+        im.alt = '';
+        im.referrerPolicy = 'no-referrer';
+        im.onerror = () => { if (!im.dataset.fb) { im.dataset.fb = '1'; im.src = ROSE_CDN_FALLBACK; } };
+        el.appendChild(im);
+        const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.4;
+        const dist = 34 + Math.random() * 34;
+        el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        el.style.setProperty('--ty', `${Math.sin(angle) * dist - 10}px`);
+        particles.appendChild(el);
+        setTimeout(() => el.remove(), 900);
+      }
+    }
+
+    function applyState(fullState) {
+      const cfg = fullState.roseWidget || {};
+      const top = fullState.topRose || { count: 0, nickname: 'Ninguém', avatar: '' };
+      const style = cfg.style || 'neon';
+      const animate = cfg.animate !== false;
+      const isClean = style === 'clean';
+
+      card.className = `card style-${style}${animate ? ' animated' : ''}`;
+
+      const bgAlpha = Math.max(0, Math.min(100, Number(cfg.bgOpacity ?? 90))) / 100;
+      const accent = cfg.accentColor || '#e11d48';
+      const rawFont = Number(cfg.fontSize ?? (isClean ? 28 : 22));
+      const fontSize = Math.max(13, Math.round(rawFont * (isClean ? 0.9 : 0.88)));
+      const strokeW = Number(cfg.strokeWidth ?? (isClean ? 2.1 : 0));
+      const radius = Math.max(4, Math.round(Number(cfg.radius ?? 16) * 0.8));
+
+      card.style.setProperty('--bg-rgba', hexToRgba(cfg.bgColor || '#110c12', bgAlpha));
+      card.style.setProperty('--accent', accent);
+      card.style.setProperty('--text-color', cfg.textColor || '#f8fafc');
+      card.style.setProperty('--title-color', isClean ? (cfg.textColor || '#ffffff') : (cfg.titleColor || '#fda4af'));
+      card.style.setProperty('--stroke-color', cfg.strokeColor || '#000000');
+      card.style.setProperty('--stroke-w', `${strokeW}px`);
+      card.style.setProperty('--title-stroke-w', `${isClean ? strokeW : Math.min(strokeW, 1)}px`);
+      card.style.setProperty('--font-size', `${fontSize}px`);
+      card.style.setProperty('--title-size', `${isClean ? Math.round(fontSize * 0.82) : Math.max(10, Math.round(fontSize * 0.48))}px`);
+      card.style.setProperty('--radius', `${radius}px`);
+      card.style.setProperty('--border-w', `${bgAlpha === 0 && !isClean ? 0 : (style === 'cute' ? 2 : 1.5)}px`);
+      card.style.setProperty('--blur', bgAlpha > 0 ? 'blur(10px)' : 'none');
+      card.style.setProperty(
+        '--card-shadow',
+        style === 'neon'
+          ? `0 6px 20px rgba(0,0,0,0.46), 0 0 10px ${hexToRgba(accent, 0.22)}, inset 0 1px 0 rgba(255,255,255,0.07)`
+          : '0 6px 18px rgba(0,0,0,0.34)'
+      );
+      card.style.setProperty(
+        '--font-family',
+        isClean ? "'Arial Black', Impact, sans-serif" : "'Segoe UI', system-ui, sans-serif"
+      );
+      card.style.setProperty('--title-shadow', isClean ? '0 2px 6px rgba(0,0,0,0.9)' : 'none');
+
+      const showAvatar = !isClean && cfg.showAvatar !== false;
+      avatarWrap.classList.toggle('hidden', !showAvatar);
+      avatarRing.classList.toggle('hidden', cfg.showRing === false);
+      miniBadge.classList.toggle('hidden', cfg.showBadge === false);
+      roseTitle.classList.toggle('hidden', cfg.showTitle === false);
+
+      roseTitle.textContent = (cfg.label || 'MAIOR SEQUENCIA ROSA:').trim();
+      roseValue.textContent = `${top.count}x ${top.nickname}`;
+
+      const urls = Array.isArray(top.avatarUrls) && top.avatarUrls.length
+        ? top.avatarUrls
+        : (top.avatar ? [top.avatar] : []);
+      const avatarKey = urls.join('|');
+
+      if (showAvatar && urls.length > 0) {
+        if (avatarKey !== currentAvatarKey) {
+          currentAvatarKey = avatarKey;
+          currentAvatarList = urls;
+          currentAvatarIdx = 0;
+          avatarFailed = false;
+          avatar.src = __noseUrl(currentAvatarList[0]);
+        }
+        if (avatarFailed) {
+          avatar.style.display = 'none';
+          avatarFallback.style.display = 'flex';
+        } else {
+          avatar.style.display = 'block';
+          avatarFallback.style.display = 'none';
+        }
+      } else {
+        currentAvatarKey = '';
+        currentAvatarList = [];
+        avatarFailed = false;
+        avatar.style.display = 'none';
+        avatarFallback.style.display = showAvatar ? 'flex' : 'none';
+      }
+
+      // Live challenger bar when another viewer is chasing the crown
+      const cur = fullState.currentRoseCombo || {};
+      const isChallenger = !isClean && top.count > 0 && cur.count > 0 && cur.count <= top.count &&
+        cur.nickname && ((cur.userId && top.userId && cur.userId !== top.userId) || (!cur.userId && cur.nickname !== top.nickname));
+      if (isChallenger) {
+        const pct = Math.min(100, Math.round((cur.count / Math.max(1, top.count)) * 100));
+        challengerLabel.textContent = `${cur.nickname}: ${cur.count}x / ${top.count}x`;
+        challengerFill.style.width = `${pct}%`;
+        challengerWrap.classList.remove('hidden');
+        clearTimeout(challengerHideTimer);
+        challengerHideTimer = setTimeout(() => challengerWrap.classList.add('hidden'), 8000);
+      } else if (!cur.count || (cur.userId && cur.userId === top.userId)) {
+        challengerWrap.classList.add('hidden');
+      }
+
+      if (lastCount !== -1 && top.count > lastCount && animate) {
+        card.classList.remove('pop');
+        void card.offsetWidth;
+        card.classList.add('pop');
+        if (!isClean) spawnParticles(accent);
+      }
+      lastCount = top.count;
+    }
+
+    avatar.addEventListener('error', () => {
+      if (currentAvatarIdx + 1 < currentAvatarList.length) {
+        currentAvatarIdx++;
+        avatar.src = __noseUrl(currentAvatarList[currentAvatarIdx]);
+        return;
+      }
+      avatarFailed = true;
+      avatar.style.display = 'none';
+      if (!avatarWrap.classList.contains('hidden')) {
+        avatarFallback.style.display = 'flex';
+      }
+    });
+
+    function connect() {
+      const ws = (() => {
+      const isLocal = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+      const url = isLocal
+        ? `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`
+        : 'ws://127.0.0.1:21214/ws';
+      return new WebSocket(url);
+    })();
+      ws.onopen = () => { wsRetryMs = 1200; };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg && msg.type === 'alert') return;
+          applyState(msg);
+        } catch (_) {}
+      };
+      ws.onclose = () => {
+        setTimeout(connect, wsRetryMs);
+        wsRetryMs = Math.min(8000, Math.round(wsRetryMs * 1.4));
+      };
+    }
+    connect();
+  </script>
+</body>
+</html>

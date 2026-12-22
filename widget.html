@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nose Blackhead — Widget Live</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    .container {
+      display: inline-flex;
+      align-items: center;
+      gap: 20px;
+      padding: 16px;
+    }
+    .container.vertical {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    /* ============================================================
+       TEMA 1: CLEAN (exatamente igual ao print — sem caixas/ícones)
+       ============================================================ */
+    body.theme-clean .card {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      backdrop-filter: none !important;
+      position: relative;
+    }
+    body.theme-clean .card::before { display: none !important; }
+    body.theme-clean .avatar-wrap,
+    body.theme-clean .badge-icon,
+    body.theme-clean .progress-wrap,
+    body.theme-clean .particles {
+      display: none !important;
+    }
+    body.theme-clean .win-text,
+    body.theme-clean .rose-title,
+    body.theme-clean .rose-value {
+      font-family: 'Arial Black', Impact, 'Segoe UI', sans-serif;
+      font-weight: 900;
+      color: #ffffff;
+      text-transform: uppercase;
+      -webkit-text-stroke: 2.2px #000000;
+      paint-order: stroke fill;
+      text-shadow: 0 3px 6px rgba(0, 0, 0, 0.92);
+      line-height: 1.08;
+      letter-spacing: 0.3px;
+    }
+    body.theme-clean .win-text { font-size: 46px; }
+    body.theme-clean .rose-title { font-size: 26px; }
+    body.theme-clean .rose-value { font-size: 32px; text-transform: none; }
+
+    /* ============================================================
+       BASE PARA TEMAS ANIMADOS (NEON & CUTE)
+       ============================================================ */
+    body.theme-neon .card,
+    body.theme-cute .card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-radius: 20px;
+      padding: 12px 20px;
+      backdrop-filter: blur(12px);
+      overflow: visible;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.theme-neon .badge-icon,
+    body.theme-cute .badge-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+      animation: floatIcon 3s ease-in-out infinite;
+    }
+
+    body.theme-neon .avatar-wrap,
+    body.theme-cute .avatar-wrap {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.theme-neon .avatar-ring,
+    body.theme-cute .avatar-ring {
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      animation: spinRing 4s linear infinite;
+    }
+
+    body.theme-neon .avatar,
+    body.theme-cute .avatar {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #1b1f2e;
+      z-index: 1;
+    }
+
+    body.theme-neon .avatar-fallback,
+    body.theme-cute .avatar-fallback {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      z-index: 1;
+    }
+
+    body.theme-neon .rose-mini-badge,
+    body.theme-cute .rose-mini-badge {
+      position: absolute;
+      right: -4px;
+      bottom: -3px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      z-index: 2;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      animation: pulseBadge 2s ease-in-out infinite;
+    }
+
+    body.theme-neon .progress-wrap,
+    body.theme-cute .progress-wrap {
+      width: 165px;
+      height: 9px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      margin-top: 7px;
+      overflow: hidden;
+      position: relative;
+    }
+    body.theme-neon .progress-bar,
+    body.theme-cute .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+    body.theme-neon .progress-bar::after,
+    body.theme-cute .progress-bar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+      animation: shimmer 2.2s linear infinite;
+    }
+
+    /* ============================================================
+       TEMA 2: NEON (escuro futurista + glow verde e rosa)
+       ============================================================ */
+    body.theme-neon .win-card {
+      background: linear-gradient(135deg, rgba(14, 22, 24, 0.92), rgba(10, 14, 24, 0.88));
+      border: 2px solid rgba(37, 211, 102, 0.65);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 22px rgba(37, 211, 102, 0.25);
+    }
+    body.theme-neon .win-card .badge-icon {
+      background: linear-gradient(135deg, rgba(37, 211, 102, 0.25), rgba(16, 185, 129, 0.1));
+      border: 1px solid rgba(37, 211, 102, 0.45);
+    }
+    body.theme-neon .win-text {
+      font-size: 27px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 0 12px rgba(37, 211, 102, 0.45);
+    }
+    body.theme-neon .progress-bar {
+      background: linear-gradient(90deg, #10b981, #4ade80, #a7f3d0);
+    }
+
+    body.theme-neon .rose-card {
+      background: linear-gradient(135deg, rgba(28, 12, 24, 0.92), rgba(13, 14, 26, 0.88));
+      border: 2px solid rgba(254, 44, 85, 0.72);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 24px rgba(254, 44, 85, 0.3);
+    }
+    body.theme-neon .avatar-ring {
+      background: conic-gradient(#fe2c55, #ff9a9e, #25f4ee, #fe2c55);
+    }
+    body.theme-neon .avatar-fallback {
+      background: linear-gradient(135deg, #2d1221, #191728);
+    }
+    body.theme-neon .rose-mini-badge {
+      background: #fe2c55;
+      border: 2px solid #16101a;
+    }
+    body.theme-neon .rose-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #ff7a98;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+    }
+    body.theme-neon .rose-value {
+      font-size: 23px;
+      font-weight: 900;
+      color: #ffffff;
+      margin-top: 2px;
+      text-shadow: 0 0 12px rgba(254, 44, 85, 0.4);
+    }
+
+    /* ============================================================
+       TEMA 3: CUTE (rosa & dourado fofo animado)
+       ============================================================ */
+    body.theme-cute .win-card {
+      background: linear-gradient(135deg, rgba(255, 247, 237, 0.95), rgba(254, 240, 138, 0.92));
+      border: 3px solid #f59e0b;
+      box-shadow: 0 10px 26px rgba(245, 158, 11, 0.32);
+    }
+    body.theme-cute .win-card .badge-icon {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+    }
+    body.theme-cute .win-text {
+      font-size: 27px;
+      font-weight: 900;
+      color: #78350f;
+    }
+    body.theme-cute .progress-wrap {
+      background: rgba(120, 53, 15, 0.15);
+    }
+    body.theme-cute .progress-bar {
+      background: linear-gradient(90deg, #f59e0b, #fb7185);
+    }
+
+    body.theme-cute .rose-card {
+      background: linear-gradient(135deg, rgba(255, 241, 245, 0.96), rgba(255, 228, 238, 0.94));
+      border: 3px solid #fb7185;
+      box-shadow: 0 10px 26px rgba(251, 113, 133, 0.35);
+    }
+    body.theme-cute .avatar-ring {
+      background: conic-gradient(#f43f5e, #fda4af, #fbbf24, #f43f5e);
+    }
+    body.theme-cute .avatar-fallback {
+      background: #ffe4e6;
+    }
+    body.theme-cute .rose-mini-badge {
+      background: #ffffff;
+      border: 2px solid #f43f5e;
+    }
+    body.theme-cute .rose-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: #e11d48;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    body.theme-cute .rose-value {
+      font-size: 23px;
+      font-weight: 900;
+      color: #4c0519;
+      margin-top: 2px;
+    }
+
+    /* Partículas flutuantes quando bate recorde ou ganha */
+    .particles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: visible;
+    }
+    .particle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      font-size: 20px;
+      animation: burst 0.9s ease-out forwards;
+    }
+
+    @keyframes floatIcon {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes spinRing {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes pulseBadge {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.16); }
+    }
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    @keyframes pop {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.1); }
+      70% { transform: scale(0.97); }
+      100% { transform: scale(1); }
+    }
+    @keyframes burst {
+      0% { opacity: 1; transform: translate(0, 0) scale(0.6); }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.25); }
+    }
+    .pop { animation: pop 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+  </style>
+</head>
+<body class="theme-neon">
+  <div id="container" class="container">
+    <div id="win-card" class="card win-card">
+      <div class="particles" id="win-particles"></div>
+      <div class="badge-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div>
+      <div>
+        <div id="win-text" class="win-text">0/10 WIN</div>
+        <div class="progress-wrap">
+          <div id="win-bar" class="progress-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="rose-card" class="card rose-card">
+      <div class="particles" id="rose-particles"></div>
+      <div class="avatar-wrap">
+        <div class="avatar-ring"></div>
+        <img id="rose-avatar" class="avatar" src="" alt="" referrerpolicy="no-referrer" style="display:none;" />
+        <div id="rose-fallback" class="avatar-fallback"><img src="/gift-img?q=Rose" alt="Rose" referrerpolicy="no-referrer" style="width:70%;height:70%;object-fit:contain;" /></div>
+        <div class="rose-mini-badge"><img src="/gift-img?q=Rose" alt="Rose" referrerpolicy="no-referrer" style="width:17px;height:17px;object-fit:contain;" /></div>
+      </div>
+      <div>
+        <div id="rose-title" class="rose-title">MAIOR SEQUENCIA ROSA:</div>
+        <div id="rose-value" class="rose-value">0x Ninguém</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const __NOSE_LOCAL = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') ? '' : 'http://127.0.0.1:21214';
+    window.__NOSE_LOCAL_BASE = __NOSE_LOCAL;
+    const ROSE_CDN_FALLBACK = 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/eba3a9bb85c33e017f3648eaf88d7189~tplv-obj.webp';
+    if (__NOSE_LOCAL) {
+      document.querySelectorAll('img[src^="/gift-img"]').forEach((im) => {
+        im.onerror = () => {
+          if (im.dataset.fbStep === '2') return;
+          if (!im.dataset.fbStep) { im.dataset.fbStep = '1'; im.src = './rose.webp'; return; }
+          im.dataset.fbStep = '2'; im.src = ROSE_CDN_FALLBACK;
+        };
+        im.src = __NOSE_LOCAL + im.getAttribute('src');
+      });
+    }
+    const __noseUrl = (u) => { const s = String(u || '').trim(); if (!s) return ''; if (s.startsWith('/gift-img') || s.startsWith('/avatar/')) return __NOSE_LOCAL + s; return s; };
+    const container = document.getElementById('container');
+    const winCard = document.getElementById('win-card');
+    const winText = document.getElementById('win-text');
+    const winBar = document.getElementById('win-bar');
+    const winParticles = document.getElementById('win-particles');
+    const roseCard = document.getElementById('rose-card');
+    const roseAvatar = document.getElementById('rose-avatar');
+    const roseFallback = document.getElementById('rose-fallback');
+    const roseTitle = document.getElementById('rose-title');
+    const roseValue = document.getElementById('rose-value');
+    const roseParticles = document.getElementById('rose-particles');
+
+    let lastWins = -1;
+    let lastRose = -1;
+
+    function spawnParticles(holder, color) {
+      if (document.body.classList.contains('theme-clean')) return;
+      for (let i = 0; i < 8; i++) {
+        const el = document.createElement('span');
+        el.className = 'particle';
+        el.style.width = '7px';
+        el.style.height = '7px';
+        el.style.borderRadius = '2px';
+        el.style.background = color || '#22c55e';
+        const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.4;
+        const dist = 42 + Math.random() * 40;
+        el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        el.style.setProperty('--ty', `${Math.sin(angle) * dist - 14}px`);
+        holder.appendChild(el);
+        setTimeout(() => el.remove(), 950);
+      }
+    }
+
+    function applyState(state) {
+      const theme = ['clean', 'neon', 'cute'].includes(state.theme) ? state.theme : 'neon';
+      document.body.className = `theme-${theme}`;
+      container.classList.toggle('vertical', state.layout === 'vertical');
+
+      const wins = Number(state.wins || 0);
+      const goal = Math.max(1, Number(state.winGoal || 10));
+      const winLabel = (state.winLabel || 'WIN').trim();
+      winText.textContent = `${wins}/${goal} ${winLabel}`;
+      winBar.style.width = `${Math.min(100, (wins / goal) * 100)}%`;
+
+      if (lastWins !== -1 && wins > lastWins) {
+        winCard.classList.remove('pop');
+        void winCard.offsetWidth;
+        winCard.classList.add('pop');
+        spawnParticles(winParticles, '#22c55e');
+      }
+      lastWins = wins;
+
+      roseTitle.textContent = (state.roseLabel || 'MAIOR SEQUENCIA ROSA:').trim();
+      const top = state.topRose || { count: 0, nickname: 'Ninguém', avatar: '' };
+      roseValue.textContent = `${top.count}x ${top.nickname}`;
+
+      if (theme !== 'clean' && top.avatar) {
+        const nextAva = __noseUrl(top.avatar);
+        if (roseAvatar.src !== nextAva) {
+          roseAvatar.src = nextAva;
+        }
+        roseAvatar.style.display = 'block';
+        roseFallback.style.display = 'none';
+      } else {
+        roseAvatar.style.display = 'none';
+        roseFallback.style.display = theme === 'clean' ? 'none' : 'flex';
+      }
+
+      if (lastRose !== -1 && top.count > lastRose) {
+        roseCard.classList.remove('pop');
+        void roseCard.offsetWidth;
+        roseCard.classList.add('pop');
+        spawnParticles(roseParticles, '#e11d48');
+      }
+      lastRose = top.count;
+    }
+
+    roseAvatar.addEventListener('error', () => {
+      roseAvatar.style.display = 'none';
+      if (!document.body.classList.contains('theme-clean')) {
+        roseFallback.style.display = 'flex';
+      }
+    });
+
+    function connectWidgetWs() {
+      const ws = (() => {
+      const isLocal = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+      const url = isLocal
+        ? `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`
+        : 'ws://127.0.0.1:21214/ws';
+      return new WebSocket(url);
+    })();
+      ws.onmessage = (ev) => {
+        try {
+          applyState(JSON.parse(ev.data));
+        } catch (_) {}
+      };
+      ws.onclose = () => setTimeout(connectWidgetWs, 1500);
+    }
+    connectWidgetWs();
+  </script>
+</body>
+</html>

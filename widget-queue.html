@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Widget — Fila de Ações &amp; Status</title>
+  <style>
+    :root {
+      --bg: rgba(11, 14, 21, 0.92);
+      --border: rgba(56, 189, 248, 0.36);
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    .stage {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px;
+      min-width: 236px;
+    }
+
+    .banner {
+      padding: 7px 11px;
+      border-radius: var(--radius);
+      font-size: 11.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--text);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      font-variant-numeric: tabular-nums;
+    }
+    .banner-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .banner-left svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .banner.chaos {
+      background: linear-gradient(135deg, rgba(180, 83, 9, 0.94), rgba(159, 18, 57, 0.94));
+      border: 1.5px solid rgba(251, 191, 36, 0.72);
+    }
+    .banner.shield {
+      background: linear-gradient(135deg, rgba(3, 105, 161, 0.94), rgba(29, 78, 216, 0.94));
+      border: 1.5px solid rgba(125, 211, 252, 0.7);
+    }
+
+    .box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 11px;
+      color: var(--text);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .hidden { display: none !important; }
+
+    .head {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.65px;
+      margin-bottom: 5px;
+    }
+    .head svg { width: 12px; height: 12px; flex-shrink: 0; }
+
+    .active-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .active-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .active-left svg { width: 12px; height: 12px; color: var(--accent); flex-shrink: 0; }
+    .active-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .timer {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .next-list {
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .next-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .next-item svg { width: 10px; height: 10px; color: #64748b; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div id="status-banner" class="banner hidden"></div>
+    <div id="queue-box" class="box hidden">
+      <div class="head">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        <span>FILA DE FERRAMENTAS</span>
+      </div>
+      <div id="active-row" class="active-row"></div>
+      <div id="next-list" class="next-list hidden"></div>
+    </div>
+  </div>
+  <script>
+    const __NOSE_LOCAL = (location.hostname === '127.0.0.1' || location.hostname === 'localhost') ? '' : 'http://127.0.0.1:21214';
+    window.__NOSE_LOCAL_BASE = __NOSE_LOCAL;
+    const __noseUrl = (u) => { const s = String(u || '').trim(); if (!s) return ''; if (s.startsWith('/gift-img') || s.startsWith('/avatar/')) return __NOSE_LOCAL + s; return s; };
+    const ICONS = {
+      flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/>',
+      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>',
+      wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/>',
+      arrow: '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/>'
+    };
+    function svg(key) {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[key]}</svg>`;
+    }
+
+    const statusBanner = document.getElementById('status-banner');
+    const queueBox = document.getElementById('queue-box');
+    const activeRow = document.getElementById('active-row');
+    const nextList = document.getElementById('next-list');
+    let latestState = null;
+    let wsRetryMs = 1200;
+
+    function render() {
+      if (!latestState) return;
+      const f = latestState.features || {};
+      const now = Date.now();
+      const chaosLeft = Math.max(0, Math.ceil(((latestState.chaosUntil || 0) - now) / 1000));
+      const shieldLeft = Math.max(0, Math.ceil(((latestState.shieldUntil || 0) - now) / 1000));
+
+      if (f.chaosEnabled && chaosLeft > 0) {
+        statusBanner.className = 'banner chaos';
+        statusBanner.innerHTML = `<span class="banner-left">${svg('flame')}<span>MODO CAOS ${Number(f.chaosMultiplier || 2)}x</span></span><span>${chaosLeft}s</span>`;
+      } else if (f.shieldEnabled && shieldLeft > 0) {
+        statusBanner.className = 'banner shield';
+        statusBanner.innerHTML = `<span class="banner-left">${svg('shield')}<span>ESCUDO ATIVO</span></span><span>${shieldLeft}s</span>`;
+      } else {
+        statusBanner.className = 'banner hidden';
+      }
+
+      const q = latestState.queueStatus || { current: null, next: [] };
+      const curLeft = q.current && q.current.until ? Math.max(0, Math.ceil((q.current.until - now) / 1000)) : 0;
+      const hasCurrent = q.current && curLeft > 0;
+      const hasNext = Array.isArray(q.next) && q.next.length > 0;
+
+      if (!f.queueWidgetEnabled || (!hasCurrent && !hasNext)) {
+        queueBox.classList.add('hidden');
+        return;
+      }
+
+      queueBox.classList.remove('hidden');
+      activeRow.innerHTML = '';
+      if (hasCurrent) {
+        const left = document.createElement('span');
+        left.className = 'active-left';
+        left.innerHTML = `${svg('wrench')}<span class="active-text"></span>`;
+        left.querySelector('.active-text').textContent = `${q.current.nickname}: ${q.current.label}`;
+        const timer = document.createElement('span');
+        timer.className = 'timer';
+        timer.textContent = `${curLeft}s`;
+        activeRow.appendChild(left);
+        activeRow.appendChild(timer);
+      } else {
+        const wait = document.createElement('span');
+        wait.textContent = 'Aguardando liberação...';
+        activeRow.appendChild(wait);
+      }
+
+      if (hasNext) {
+        nextList.classList.remove('hidden');
+        nextList.innerHTML = '';
+        q.next.slice(0, 4).forEach((x, i) => {
+          const row = document.createElement('div');
+          row.className = 'next-item';
+          const who = document.createElement('span');
+          who.textContent = `${i + 1}. ${x.nickname}`;
+          const arr = document.createElement('span');
+          arr.style.display = 'inline-flex';
+          arr.innerHTML = svg('arrow');
+          const lbl = document.createElement('span');
+          lbl.textContent = x.label || '';
+          row.appendChild(who);
+          row.appendChild(arr);
+          row.appendChild(lbl);
+          nextList.appendChild(row);
+        });
+      } else {
+        nextList.classList.add('hidden');
+      }
+    }
+
+    setInterval(render, 500);
+
+    function connect() {
+      const ws = (() => {
+      const isLocal = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+      const url = isLocal
+        ? `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`
+        : 'ws://127.0.0.1:21214/ws';
+      return new WebSocket(url);
+    })();
+      ws.onopen = () => { wsRetryMs = 1200; };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'alert') return;
+          latestState = msg;
+          render();
+        } catch (_) {}
+      };
+      ws.onclose = () => {
+        setTimeout(connect, wsRetryMs);
+        wsRetryMs = Math.min(8000, Math.round(wsRetryMs * 1.4));
+      };
+    }
+    connect();
+  </script>
+</body>
+</html>
