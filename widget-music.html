@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://i.scdn.co; connect-src 'self' ws://127.0.0.1:21214 ws://localhost:21214; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Pedidos de música</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:12px;overflow:hidden;background:transparent;font:14px 'Segoe UI',sans-serif;color:white}
+[hidden]{display:none!important}
+main{display:flex;align-items:center;gap:13px;width:min(100%,440px);height:96px;padding:12px 16px 12px 12px;border-radius:16px;background:linear-gradient(112deg,rgba(22,27,35,.97),rgba(13,15,20,.95));border:1px solid #ffffff19}
+img,.note{width:70px;height:70px;flex:none;object-fit:contain}
+.note{display:grid;place-items:center;background:#43e0bf19;color:#59e9c9;font-size:32px;border-radius:11px}
+section{min-width:0;flex:1}strong,span,small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+strong{font-size:18px;letter-spacing:-.4px}span{color:#d2d6df;font-size:14px;margin:2px 0}
+small{font-size:12px;color:#64e3c8;font-weight:600}a{color:inherit;text-decoration:none}
+@media(prefers-reduced-motion:no-preference){.enter{animation:show .35s ease both}@keyframes show{from{opacity:0;transform:translateY(5px)}}}
+
+main{background:var(--surface,#110c12ed);border:1.5px solid var(--accent,#e11d48);border-radius:var(--round,13px);box-shadow:0 5px 12px #0005;color:var(--ink,#fff);backdrop-filter:blur(10px);gap:12px}
+main[data-look="clean"]{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none}
+main[data-look="neon"]{box-shadow:0 0 10px color-mix(in srgb,var(--accent) 45%,transparent)}
+main[data-look="cute"]{border-radius:22px}
+.note{color:var(--tint,#fda4af);background:color-mix(in srgb,var(--accent,#e11d48) 15%,transparent);border-radius:50%}
+small{color:var(--tint,#fda4af);letter-spacing:.3px}span{color:inherit;opacity:.89}
+</style></head>
+<body><main hidden><div class="note">♫</div><img hidden alt="Capa do álbum"><section>
+<a target="_blank" rel="noopener noreferrer"><strong></strong></a><span></span><small></small></section></main>
+<script>const el=o=>document.querySelector(o);let previous="";function render(o){const n=JSON.stringify(o);if(n===previous||(previous=n,el("main").hidden=!o.enabled,!o.enabled))return;const t=o.theme||{},a=el("main");a.dataset.look=t.style||"glass";for(const[r,i]of[["--accent","accentColor"],["--ink","textColor"],["--tint","titleColor"]])/^#[0-9a-f]{6}$/i.test(t[i])&&a.style.setProperty(r,t[i]);if(/^#[0-9a-f]{6}$/i.test(t.bgColor)){const r=Math.round(Math.min(100,Math.max(0,Number(t.bgOpacity??92)))*2.55);a.style.setProperty("--surface",t.bgColor+r.toString(16).padStart(2,"0"))}a.style.setProperty("--round",Math.max(0,Math.min(48,Number(t.radius??13)))+"px");const e=o.track;el(".note").hidden=!!e?.cover,el("img").hidden=!e?.cover,e?.cover?el("img").src=e.cover:el("img").removeAttribute("src"),el("strong").textContent=e?e.title:"Escolha a pr\xF3xima m\xFAsica",el("span").textContent=e?"Pedido de "+e.name:"Escreva o nome da m\xFAsica no chat",el("small").textContent=e?"Spotify  \xB7  "+o.gift+" escolhe a m\xFAsica":"Envie "+o.gift+" para escolher",e?el("a").href="https://open.spotify.com/track/"+e.uri.split(":")[2]:el("a").removeAttribute("href"),el("main").classList.remove("enter"),el("main").offsetWidth,t.animate!==!1&&el("main").classList.add("enter")}el("img").onerror=()=>{el("img").hidden=!0,el(".note").hidden=!1};let retry=1e3;function connect(){const n=["localhost","127.0.0.1"].includes(location.hostname)?(location.protocol==="https:"?"wss://":"ws://")+location.host+"/music-ws":"ws://127.0.0.1:21214/music-ws";let t;try{t=new WebSocket(n)}catch{setTimeout(connect,5e3);return}t.onmessage=a=>{retry=1e3,render(JSON.parse(a.data))},t.onclose=()=>{render({enabled:!1}),setTimeout(connect,retry),retry=Math.min(8e3,retry*2)}}connect();
+</script></body></html>
